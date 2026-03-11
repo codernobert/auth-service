@@ -1,0 +1,259 @@
+{
+  "info": {
+    "name": "Nova Auth Service",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "Postman collection for testing the Nova Auth Service REST API endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT token captured automatically after a successful login."
+    }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"johndoe\",\n  \"email\": \"johndoe@example.com\",\n  \"password\": \"SecureP@ss123\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "register"]
+        },
+        "description": "Register a new user account. Returns CREATED (201) on success."
+      },
+      "response": [
+        {
+          "name": "201 Created – success",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"userId\": \"<uuid>\",\n  \"username\": \"johndoe\",\n  \"message\": \"User registered successfully\",\n  \"status\": \"SUCCESS\"\n}"
+        },
+        {
+          "name": "400 Bad Request – user already exists",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"message\": \"User already exists\",\n  \"status\": \"FAILED\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Response has status field', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('SUCCESS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"johndoe\",\n  \"password\": \"SecureP@ss123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "login"]
+        },
+        "description": "Authenticate a user and receive a JWT token. The token is saved automatically to the `token` collection variable."
+      },
+      "response": [
+        {
+          "name": "200 OK – success",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"token\": \"<jwt_token>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 86400000,\n  \"username\": \"johndoe\"\n}"
+        },
+        {
+          "name": "401 Unauthorized – invalid credentials",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [],
+          "body": ""
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains token', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+              "    // Save token for subsequent requests",
+              "    pm.collectionVariables.set('token', json.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validate Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{token}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/validate",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "validate"]
+        },
+        "description": "Validates a JWT token. Used by other microservices to verify inbound tokens. Returns 200 when valid, 401 when invalid."
+      },
+      "response": [
+        {
+          "name": "200 OK – token is valid",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"valid\": true,\n  \"username\": \"johndoe\",\n  \"userId\": \"<uuid>\"\n}"
+        },
+        {
+          "name": "401 Unauthorized – token is invalid or expired",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"valid\": false,\n  \"username\": null,\n  \"userId\": null\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Token is valid', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.valid).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get User Profile (me)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me?token={{token}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "me"],
+          "query": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "description": "JWT token obtained from the Login request."
+            }
+          ]
+        },
+        "description": "Returns the full user profile for the supplied JWT token. Used by other microservices to enrich audit / context data. Returns 401 when the token is invalid."
+      },
+      "response": [
+        {
+          "name": "200 OK – profile returned",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "body": "{\n  \"userId\": \"<uuid>\",\n  \"username\": \"johndoe\",\n  \"email\": \"johndoe@example.com\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        {
+          "name": "401 Unauthorized – invalid or missing token",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [],
+          "body": ""
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Profile contains expected fields', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.userId).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.username).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.email).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.status).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+
